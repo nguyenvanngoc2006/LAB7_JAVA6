@@ -1,0 +1,4 @@
+package JAVA6.LAB7.repository;
+import JAVA6.LAB7.entity.Product;
+import org.springframework.data.jpa.repository.JpaRepository;
+public interface ProductRepository extends JpaRepository<Product, Long> {}

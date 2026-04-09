@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LAB 7 - Quản lý</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        /* CSS màu cam đặc trưng */
+        .bg-fpt { background-color: #F26F21 !important; color: white; }
+        .text-fpt { color: #F26F21 !important; }
+        .btn-fpt { background-color: #F26F21; color: white; border: none; }
+        .btn-fpt:hover { background-color: #d15b19; color: white; }
+        .nav-tabs .nav-link.active { border-color: #F26F21 #F26F21 #fff; color: #F26F21; font-weight: bold;}
+        .nav-tabs .nav-link { color: #555; }
+    </style>
+</head>
+<body>
+<div id="app" class="container mt-4">
+    <h2 class="text-fpt mb-4 text-center">FPT POLYTECHNIC - JAVA 6 LAB 7</h2>
+
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link" :class="{ active: currentTab === 'category' }" @click="currentTab = 'category'" href="#">Loại Hàng</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" :class="{ active: currentTab === 'product' }" @click="currentTab = 'product'" href="#">Sản Phẩm</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" :class="{ active: currentTab === 'user' }" @click="currentTab = 'user'" href="#">Người Dùng</a>
+        </li>
+    </ul>
+
+    <div v-if="currentTab === 'category'">
+        <div class="card mb-4">
+            <div class="card-header bg-fpt">Thông tin Loại Hàng</div>
+            <div class="card-body">
+                <input v-model="categoryForm.id" type="hidden">
+                <div class="mb-3">
+                    <label>Tên Loại:</label>
+                    <input v-model="categoryForm.name" type="text" class="form-control">
+                </div>
+                <button @click="saveCategory()" class="btn btn-fpt">Lưu (Thêm/Sửa)</button>
+                <button @click="resetCategory()" class="btn btn-secondary ms-2">Mới</button>
+            </div>
+        </div>
+        <table class="table table-bordered text-center">
+            <thead><tr class="bg-light"><th>ID</th><th>Tên Loại</th><th>Thao Tác</th></tr></thead>
+            <tbody>
+            <tr v-for="c in categories" :key="c.id">
+                <td>{{ c.id }}</td>
+                <td>{{ c.name }}</td>
+                <td>
+                    <button @click="editCategory(c)" class="btn btn-sm btn-warning">Sửa</button>
+                    <button @click="deleteCategory(c.id)" class="btn btn-sm btn-danger ms-2">Xóa</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div v-if="currentTab === 'product'">
+        <div class="card mb-4">
+            <div class="card-header bg-fpt">Thông tin Sản Phẩm</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Tên Sản Phẩm:</label>
+                        <input v-model="productForm.name" type="text" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Giá:</label>
+                        <input v-model="productForm.price" type="number" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Ngày Nhập:</label>
+                        <input v-model="productForm.date" type="date" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Loại Hàng:</label>
+                        <select v-model="productForm.category.id" class="form-select">
+                            <option v-for="c in categories" :value="c.id">{{ c.name }}</option>
+                        </select>
+                    </div>
+                </div>
+                <button @click="saveProduct()" class="btn btn-fpt">Lưu (Thêm/Sửa)</button>
+                <button @click="resetProduct()" class="btn btn-secondary ms-2">Mới</button>
+            </div>
+        </div>
+        <table class="table table-bordered text-center">
+            <thead><tr class="bg-light"><th>ID</th><th>Tên SP</th><th>Giá</th><th>Ngày</th><th>Loại</th><th>Thao Tác</th></tr></thead>
+            <tbody>
+            <tr v-for="p in products" :key="p.id">
+                <td>{{ p.id }}</td><td>{{ p.name }}</td><td>{{ p.price }}</td><td>{{ p.date }}</td>
+                <td>{{ p.category ? p.category.name : '' }}</td>
+                <td>
+                    <button @click="editProduct(p)" class="btn btn-sm btn-warning">Sửa</button>
+                    <button @click="deleteProduct(p.id)" class="btn btn-sm btn-danger ms-2">Xóa</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div v-if="currentTab === 'user'">
+        <div class="card mb-4">
+            <div class="card-header bg-fpt">Thông tin Người Dùng</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Tên Đăng Nhập:</label>
+                        <input v-model="userForm.username" type="text" class="form-control" :disabled="isEditingUser">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Mật Khẩu:</label>
+                        <input v-model="userForm.password" type="password" class="form-control">
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label>Họ và Tên:</label>
+                        <input v-model="userForm.fullname" type="text" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Trạng Thái:</label>
+                        <select v-model="userForm.enabled" class="form-select">
+                            <option :value="true">Hoạt động</option>
+                            <option :value="false">Khóa</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Vai Trò:</label>
+                        <select v-model="userForm.role" class="form-select">
+                            <option value="USER">USER</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                </div>
+                <button @click="saveUser()" class="btn btn-fpt">Lưu (Thêm/Sửa)</button>
+                <button @click="resetUser()" class="btn btn-secondary ms-2">Mới</button>
+            </div>
+        </div>
+        <table class="table table-bordered text-center">
+            <thead><tr class="bg-light"><th>Username</th><th>Họ Tên</th><th>Trạng Thái</th><th>Vai Trò</th><th>Thao Tác</th></tr></thead>
+            <tbody>
+            <tr v-for="u in users" :key="u.username">
+                <td>{{ u.username }}</td><td>{{ u.fullname }}</td>
+                <td>{{ u.enabled ? 'Hoạt động' : 'Khóa' }}</td><td>{{ u.role }}</td>
+                <td>
+                    <button @click="editUser(u)" class="btn btn-sm btn-warning">Sửa</button>
+                    <button @click="deleteUser(u.username)" class="btn btn-sm btn-danger ms-2">Xóa</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const app = Vue.createApp({
+        data() {
+            return {
+                currentTab: 'category',
+
+                // Data lists
+                categories: [], products: [], users: [],
+
+                // Forms
+                categoryForm: { id: null, name: '' },
+                productForm: { id: null, name: '', price: 0, date: '', category: { id: null } },
+                userForm: { username: '', password: '', fullname: '', enabled: true, role: 'USER' },
+                isEditingUser: false,
+
+                // Base API
+                api: 'http://localhost:8080/rest'
+            }
+        },
+        mounted() {
+            this.loadCategories();
+            this.loadProducts();
+            this.loadUsers();
+        },
+        methods: {
+            // --- CATEGORY ---
+            loadCategories() { axios.get(`${this.api}/categories`).then(r => this.categories = r.data); },
+            resetCategory() { this.categoryForm = { id: null, name: '' }; },
+            editCategory(c) { this.categoryForm = Object.assign({}, c); },
+            saveCategory() {
+                if (this.categoryForm.id) {
+                    axios.put(`${this.api}/categories/${this.categoryForm.id}`, this.categoryForm).then(() => { this.loadCategories(); this.resetCategory(); });
+                } else {
+                    axios.post(`${this.api}/categories`, this.categoryForm).then(() => { this.loadCategories(); this.resetCategory(); });
+                }
+            },
+            deleteCategory(id) { axios.delete(`${this.api}/categories/${id}`).then(() => this.loadCategories()); },
+
+            // --- PRODUCT ---
+            loadProducts() {
+                axios.get(`${this.api}/products`).then(r => {
+                    this.products = r.data.map(p => {
+                        if(p.date) p.date = p.date.substring(0, 10); // Format YYYY-MM-DD
+                        return p;
+                    });
+                });
+            },
+            resetProduct() { this.productForm = { id: null, name: '', price: 0, date: '', category: { id: null } }; },
+            editProduct(p) {
+                this.productForm = Object.assign({}, p);
+                if(!this.productForm.category) this.productForm.category = { id: null };
+            },
+            saveProduct() {
+                if (this.productForm.id) {
+                    axios.put(`${this.api}/products/${this.productForm.id}`, this.productForm).then(() => { this.loadProducts(); this.resetProduct(); });
+                } else {
+                    axios.post(`${this.api}/products`, this.productForm).then(() => { this.loadProducts(); this.resetProduct(); });
+                }
+            },
+            deleteProduct(id) { axios.delete(`${this.api}/products/${id}`).then(() => this.loadProducts()); },
+
+            // --- USER ---
+            loadUsers() { axios.get(`${this.api}/users`).then(r => this.users = r.data); },
+            resetUser() {
+                this.userForm = { username: '', password: '', fullname: '', enabled: true, role: 'USER' };
+                this.isEditingUser = false;
+            },
+            editUser(u) {
+                this.userForm = Object.assign({}, u);
+                this.isEditingUser = true; // Khóa trường username khi edit
+            },
+            saveUser() {
+                if (this.isEditingUser) {
+                    axios.put(`${this.api}/users/${this.userForm.username}`, this.userForm).then(() => { this.loadUsers(); this.resetUser(); });
+                } else {
+                    axios.post(`${this.api}/users`, this.userForm).then(() => { this.loadUsers(); this.resetUser(); });
+                }
+            },
+            deleteUser(id) { axios.delete(`${this.api}/users/${id}`).then(() => this.loadUsers()); }
+        }
+    });
+    app.mount('#app');
+</script>
+</body>
+</html>
